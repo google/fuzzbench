@@ -20,6 +20,7 @@ import sys
 import time
 import traceback
 
+import google.auth
 import google.cloud.logging
 from google.cloud.logging_v2.handlers.handlers import CloudLoggingHandler
 from google.cloud import error_reporting
@@ -47,11 +48,14 @@ def _initialize_cloud_clients():
     global _log_client
     if _log_client:
         return
-    _log_client = google.cloud.logging.Client()
+    credentials, project = google.auth.default()
+    _log_client = google.cloud.logging.Client(
+        project=project, credentials=credentials)
     logging_handler = CloudLoggingHandler(_log_client)
     logging.getLogger().addHandler(logging_handler)
     global _error_reporting_client
-    _error_reporting_client = error_reporting.Client()
+    _error_reporting_client = error_reporting.Client(
+        project=project, credentials=credentials)
 
 
 def initialize(name='fuzzbench', default_extras=None, log_level=logging.INFO):

@@ -32,4 +32,6 @@ docker run --rm \
   -e PRIVATE={{private}} \
   --cap-add=SYS_PTRACE --cap-add=SYS_NICE \
   -v /var/run/docker.sock:/var/run/docker.sock --name=dispatcher-container \
-  {{docker_registry}}/dispatcher-image /work/startup-dispatcher.sh &> /tmp/dispatcher.log
+  {{docker_registry}}/dispatcher-image /bin/bash -ex -c \
+  'gsutil -m rsync -r "${EXPERIMENT_FILESTORE}/${EXPERIMENT}/input" "${WORK}" && mkdir -p "${WORK}/src" && tar -xvzf "${WORK}/src.tar.gz" -C "${WORK}/src" && exec /bin/bash -ex "${WORK}/src/docker/dispatcher-image/startup-dispatcher.sh"' \
+  &> /tmp/dispatcher.log

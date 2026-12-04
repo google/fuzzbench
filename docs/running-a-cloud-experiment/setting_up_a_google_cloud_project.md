@@ -146,9 +146,6 @@ docker push gcr.io/$PROJECT_NAME/dispatcher-image
 
 ## Enable required APIs
 
-* [Enable the IAM API](https://console.cloud.google.com/apis/api/iam.googleapis.com/landing)
-so that FuzzBench can authenticate to Google Cloud APIs and services.
-
 * [Enable the error reporting API](https://console.cloud.google.com/apis/library/clouderrorreporting.googleapis.com)
 so that FuzzBench can report errors to the
 [Google Cloud error reporting dashboard](https://console.cloud.google.com/errors)
@@ -159,9 +156,6 @@ optimized for doing so.
 
 * [Enable Cloud SQL Admin API](https://console.cloud.google.com/apis/library/sqladmin.googleapis.com)
 so that FuzzBench can connect to the database.
-
-* [Enable Secret Manager API](https://console.cloud.google.com/apis/library/secretmanager.googleapis.com)
-so that FuzzBench can store service account keys.
 
 ## Configure networking
 
