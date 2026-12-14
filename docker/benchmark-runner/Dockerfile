@@ -40,14 +40,30 @@ FROM gcr.io/fuzzbench/builders/$fuzzer/$benchmark AS builder
 # runner.Dockerfile of each fuzzer.
 FROM gcr.io/fuzzbench/runners/$fuzzer/$benchmark-intermediate
 
-# Install runtime dependencies for benchmarks.
-
-RUN apt-get update -y && \
-    DEBIAN_FRONTEND="noninteractive" apt-get install -y \
-    libglib2.0-0 \
-    libxml2 \
-    libarchive13 \
-    libgss3
+# Install runtime dependencies for benchmarks. Use GetPatched's signed Focal
+# amd64 package for libarchive (CVE-2026-4111).
+RUN set -eux; \
+    . /etc/os-release; \
+    test "${ID}:${VERSION_CODENAME}:$(dpkg --print-architecture)" = "ubuntu:focal:amd64"; \
+    key_tmp="$(mktemp)"; \
+    curl --proto '=https' --fail --silent --show-error \
+        https://getpatched.dev/keys/getpatched-archive-key.asc -o "$key_tmp"; \
+    gpg --batch --show-keys --with-colons "$key_tmp" | \
+        awk -F: -v expected=B991ED931616E1DDA7CFA9CBA319D07C93A4EDCD '$1 == "pub" { count++; primary=1 } $1 == "sub" { primary=0 } $1 == "sec" || $1 == "ssb" { private=1 } $1 == "fpr" && primary { fingerprint=$10; primary=0 } END { exit !(count == 1 && !private && fingerprint == expected) }'; \
+    install -d -m 0755 /etc/apt/keyrings; \
+    gpg --batch --dearmor --output /etc/apt/keyrings/getpatched.gpg "$key_tmp"; \
+    chmod 0644 /etc/apt/keyrings/getpatched.gpg; \
+    rm -f "$key_tmp"; \
+    printf 'Types: deb\nURIs: https://repo.getpatched.dev\nSuites: focal\nComponents: main\nArchitectures: amd64\nSigned-By: /etc/apt/keyrings/getpatched.gpg\n' \
+        > /etc/apt/sources.list.d/getpatched.sources; \
+    apt-get update -y; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        libglib2.0-0 \
+        libxml2 \
+        libarchive13=3.4.0-2ubuntu1.5+getpatched1 \
+        libgss3; \
+    rm -f /etc/apt/sources.list.d/getpatched.sources /etc/apt/keyrings/getpatched.gpg; \
+    rm -rf /var/lib/apt/lists/*
 
 # Set up the directory for the build artifacts.
 ENV OUT /out
