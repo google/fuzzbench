@@ -313,7 +313,7 @@ class ExperimentResults:  # pylint: disable=too-many-instance-attributes
         """Rank fuzzers using statistical test wins per benchmark and average
         rank across benchmarks."""
         return self._ranking(data_utils.benchmark_rank_by_stat_test_wins,
-                             data_utils.experiment_rank_by_num_firsts)
+                             data_utils.experiment_rank_by_average_rank)
 
     @property
     def friedman_p_value(self):

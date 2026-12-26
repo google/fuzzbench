@@ -285,7 +285,8 @@ def test_benchmark_rank_by_mean():
     snapshot_df = data_utils.get_benchmark_snapshot(benchmark_df)
     ranking = data_utils.benchmark_rank_by_mean(snapshot_df)
 
-    expected_ranking = pd.Series(index=['afl', 'libfuzzer'], data=[1100, 700])
+    expected_ranking = pd.Series(index=['afl', 'libfuzzer'],
+                                 data=[1100.0, 700.0])
     assert ranking.equals(expected_ranking)
 
 
@@ -295,8 +296,38 @@ def test_benchmark_rank_by_median():
     snapshot_df = data_utils.get_benchmark_snapshot(benchmark_df)
     ranking = data_utils.benchmark_rank_by_median(snapshot_df)
 
-    expected_ranking = pd.Series(index=['afl', 'libfuzzer'], data=[1100, 700])
+    expected_ranking = pd.Series(index=['afl', 'libfuzzer'],
+                                 data=[1100.0, 700.0])
     assert ranking.equals(expected_ranking)
+
+
+def _fractional_snapshot_df(key):
+    """Returns a snapshot where fuzzer A is only fractionally ahead of B."""
+    return pd.DataFrame({
+        'fuzzer': ['A'] * 3 + ['B'] * 3,
+        'time': [900] * 6,
+        key: [99.9, 99.9, 99.9, 99.1, 99.1, 99.1],
+    })
+
+
+@pytest.mark.parametrize('ranking_function,key', [
+    (data_utils.benchmark_rank_by_mean, 'edges_covered'),
+    (data_utils.benchmark_rank_by_median, 'edges_covered'),
+    (data_utils.benchmark_rank_by_percent, 'edges_covered_percent_max'),
+])
+def test_benchmark_rank_does_not_truncate_scores(ranking_function, key):
+    """Tests that fractional differences between fuzzers are not floored into
+    ties (e.g., 99.9 and 99.1 must not both become 99)."""
+    snapshot_df = _fractional_snapshot_df(key)
+    ranking = ranking_function(snapshot_df)
+    assert ranking['A'] == pytest.approx(99.9)
+    assert ranking['B'] == pytest.approx(99.1)
+
+    # The experiment level ranking must see a single winner, not a tie.
+    pivot_df = pd.DataFrame([ranking])
+    num_firsts = data_utils.experiment_rank_by_num_firsts(pivot_df)
+    assert num_firsts['A'] == 1
+    assert num_firsts['B'] == 0
 
 
 def test_benchmark_rank_by_average_rank():
@@ -332,22 +363,22 @@ def test_experiment_pivot_table():
         {
             'benchmark': 'libpng_libpng_read_fuzzer',
             'fuzzer': 'afl',
-            'median':  150
+            'median':  150.0
         },
         {
             'benchmark': 'libpng_libpng_read_fuzzer',
             'fuzzer': 'libfuzzer',
-            'median':  250
+            'median':  250.0
         },
         {
             'benchmark': 'libxml',
             'fuzzer': 'afl',
-            'median': 1100
+            'median': 1100.0
         },
         {
             'benchmark': 'libxml',
             'fuzzer': 'libfuzzer',
-            'median':  700
+            'median':  700.0
         },
     ])
     # yapf: enable
